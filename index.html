@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIJES - Générateur de cartes</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ font-family:Arial,sans-serif;
+ background:#eef2ef;color:#173b2c;
+}
+.container{
+ max-width:600px;margin:auto;
+ background:white;padding:20px;border-radius:18px;
+ box-shadow:0 5px 20px #0001;
+}
+h1{text-align:center;color:#006239;font-size:25px}
+label{display:block;font-weight:bold;margin-top:15px}
+input{
+ width:100%;padding:14px;margin-top:7px;
+ border:1px solid #ccc;border-radius:10px;font-size:16px;
+}
+button{
+ width:100%;padding:16px;margin-top:18px;
+ background:#006239;color:white;border:0;
+ border-radius:12px;font-size:17px;font-weight:bold;
+}
+#preview{width:100%;margin-top:20px;border-radius:12px}
+.note{font-size:14px;color:#666;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>RIJES — Cartes des élus</h1>
+
+<label>Logo RIJES</label>
+<input type="file" id="logo" accept="image/*">
+
+<label>Photo de l'élu</label>
+<input type="file" id="photo" accept="image/*">
+
+<label>Nom et prénom</label>
+<input type="text" id="nom" placeholder="Nom complet">
+
+<label>Poste / Fonction</label>
+<input type="text" id="fonction" placeholder="Poste ou fonction">
+
+<label>Photo de fond (facultative)</label>
+<input type="file" id="fond" accept="image/*">
+
+<button onclick="generer()">Générer la carte</button>
+<canvas id="canvas" width="1080" height="1350" style="display:none"></canvas>
+<img id="preview" style="display:none">
+
+<button onclick="telecharger()">Télécharger la carte (PNG)</button>
+
+<p class="note">
+Ajoutez le logo et la photo, renseignez le nom et le poste, puis générez votre carte. Le téléchargement est effectué depuis votre navigateur.
+</p>
+</div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+let logoImg=null,photoImg=null,fondImg=null;
+
+function charger(id,callback){
+ const file=document.getElementById(id).files[0];
+ if(!file){callback(null);return;}
+ const img=new Image();
+ img.onload=()=>callback(img);
+ img.src=URL.createObjectURL(file);
+}
+
+function rr(x,y,w,h,r){
+ ctx.beginPath();
+ ctx.roundRect(x,y,w,h,r);
+}
+
+function imageCover(img,x,y,w,h){
+ if(!img)return;
+ const ratio=Math.max(w/img.width,h/img.height);
+ const nw=img.width*ratio,nh=img.height*ratio;
+ ctx.save();
+ rr(x,y,w,h,30);ctx.clip();
+ ctx.drawImage(img,x+(w-nw)/2,y+(h-nh)/2,nw,nh);
+ ctx.restore();
+}
+
+function generer(){
+ charger("logo",l=>{
+ charger("photo",p=>{
+ charger("fond",f=>{
+ logoImg=l;photoImg=p;fondImg=f;
+ dessiner();
+ });
+ });
+ });
+}
+
+function dessiner(){
+ const W=1080,H=1350;
+ ctx.clearRect(0,0,W,H);
+
+ // Fond
+ if(fondImg){
+ imageCover(fondImg,0,0,W,H);
+ }else{
+ let g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#f9fbf8");
+ g.addColorStop(1,"#e6eee9");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+ // Décor architectural stylisé
+ ctx.globalAlpha=.08;
+ ctx.fillStyle="#006239";
+ ctx.beginPath();
+ ctx.moveTo(0,600);ctx.lineTo(160,230);
+ ctx.lineTo(240,500);ctx.lineTo(300,600);
+ ctx.lineTo(300,900);ctx.lineTo(0,900);
+ ctx.closePath();ctx.fill();
+
+ ctx.fillStyle="#666";
+ for(let i=0;i<12;i++){
+ ctx.fillRect(700+i*30,480,22,300);
+ }
+ for(let i=0;i<8;i++){
+ ctx.fillRect(680+i*45,420,35,60);
+ }
+
+ // Silhouette monument stylisée
+ ctx.fillStyle="#555";
+ ctx.beginPath();
+ ctx.moveTo(120,720);ctx.lineTo(180,550);
+ ctx.lineTo(215,430);ctx.lineTo(245,550);
+ ctx.lineTo(300,720);ctx.closePath();ctx.fill();
+
+ // Silhouette foule
+ for(let i=0;i<45;i++){
+ let x=i*25;
+ let y=970+(i%5)*15;
+ ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.fill();
+ ctx.fillRect(x-13,y+18,26,95);
+ }
+ ctx.globalAlpha=1;
+ }
+
+ // Bande supérieure Sénégal
+ ctx.fillStyle="#006239";ctx.fillRect(0,0,W,22);
+ ctx.fillStyle="#F5D000";ctx.fillRect(0,22,W,12);
+ ctx.fillStyle="#D71920";ctx.fillRect(0,34,W,10);
+
+ // Logo
+ if(logoImg){
+ ctx.drawImage(logoImg,280,65,520,245);
+ }else{
+ ctx.fillStyle="#006239";
+ ctx.font="bold 100px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("RIJES",540,200);
+ ctx.font="bold 35px Arial";
+ ctx.fillText("RÉSEAU INTERREGIONAL",540,250);
+ }
+
+ // cadre portrait
+ ctx.fillStyle="#F2CE00";
+ rr(280,340,520,620,55);ctx.fill();
+ ctx.fillStyle="#006239";
+ rr(294,354,492,592,45);ctx.fill();
+ ctx.fillStyle="white";
+ rr(307,367,466,566,35);ctx.fill();
+
+ if(photoImg){
+ imageCover(photoImg,320,380,440,540);
+ }else{
+ ctx.fillStyle="#e1e1e1";
+ rr(320,380,440,540,25);ctx.fill();
+ ctx.fillStyle="#777";
+ ctx.font="bold 40px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("PHOTO",540,650);
+ }
+
+ // Nom
+ ctx.fillStyle="#00552e";
+ rr(100,985,880,120,30);ctx.fill();
+ ctx.fillStyle="white";
+ ctx.textAlign="center";
+ ctx.font="bold 55px Arial";
+ let nom=document.getElementById("nom").value||"NOM COMPLET";
+ ctx.fillText(nom.toUpperCase(),540,1060);
+
+ // Fonction
+ ctx.fillStyle="#F2CE00";
+ rr(140,1120,800,100,30);ctx.fill();
+ ctx.fillStyle="#00552e";
+ ctx.font="bold 38px Arial";
+ let fonction=document.getElementById("fonction").value||"POSTE / FONCTION";
+ ctx.fillText(fonction.toUpperCase(),540,1185);
+
+ // Bas de carte
+ ctx.fillStyle="#00552e";
+ ctx.fillRect(0,1245,W,105);
+ ctx.fillStyle="white";
+ ctx.font="bold 46px Arial";
+ ctx.fillText("ASSEMBLÉE GÉNÉRALE",540,1300);
+ ctx.fillStyle="#F2CE00";
+ ctx.font="bold 40px Arial";
+ ctx.fillText("DES ÉLUS RIJES",540,1340);
+
+ const preview=document.getElementById("preview");
+ preview.src=canvas.toDataURL("image/png");
+ preview.style.display="block";
+}
+
+function telecharger(){
+ if(!canvas.toDataURL||canvas.width===0)return;
+ const a=document.createElement("a");
+ a.download="Carte_RIJES.png";
+ a.href=canvas.toDataURL("image/png");
+ a.click();
+}
+</script>
+</body>
+</html>
