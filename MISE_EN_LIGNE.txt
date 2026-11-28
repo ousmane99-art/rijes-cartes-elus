@@ -1,0 +1,14 @@
+MISE EN LIGNE DU SITE RIJES (GitHub Pages)
+
+1. Créez un compte sur https://github.com (ou connectez-vous).
+2. Créez un nouveau dépôt (repository) nommé: rijes-cartes-elus
+3. Choisissez Public et créez le dépôt.
+4. Dans le dépôt, utilisez Add file > Upload files.
+5. Téléversez index.html (le fichier principal de ce dossier), puis Commit changes.
+6. Ouvrez Settings > Pages.
+7. Dans Build and deployment, choisissez Deploy from a branch.
+8. Branche: main; dossier: / (root). Cliquez Save.
+9. Attendez la publication. Le lien sera du type:
+   https://VOTRE-NOM.github.io/rijes-cartes-elus/
+
+Ce prototype génère les cartes dans le navigateur de l'utilisateur. Il n'enregistre pas automatiquement les informations dans une base de données et ne constitue pas un registre central des élus.
